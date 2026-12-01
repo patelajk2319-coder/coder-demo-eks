@@ -43,4 +43,3 @@ terraform -chdir="${TF_DIR}" apply \
 
 echo ""
 info "Coder platform config applied"
-info "Need the team-demo provisioner key? Run: task provisioner-key"

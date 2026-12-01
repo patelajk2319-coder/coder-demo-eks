@@ -1,22 +1,23 @@
 # =============================================================================
 # Taskfile for Coder on EKS
 #
-# Deploys the platform only: EKS, RDS PostgreSQL, Secrets Manager, CloudWatch,
-# and the Coder server itself. Run once per environment — re-run infra/coder
-# only for upgrades or infra changes, never per-workspace. Workspaces, agents,
-# and templates are out of scope here; see your workspaces/templates repo (if
+# Deploys the platform: EKS, RDS PostgreSQL, Secrets Manager, CloudWatch, the
+# Coder server, and a second, peered team EKS cluster with its own external
+# provisioner. Run once per environment — re-run infra/coder only for
+# upgrades or infra changes, never per-workspace. Workspaces, agents, and
+# templates are out of scope here; see your workspaces/templates repo (if
 # you have one) for those.
 #
 # Usage:
 #   One-time deployment (or after an infra/Coder version bump):
 #     task login         - Validate AWS credentials
 #     task up            - infra + coder + init (+ coder-config) in one go
-#     task infra         - Deploy EKS + RDS PostgreSQL + VPC + cluster add-ons
-#     task coder         - Deploy Coder to EKS
+#     task infra         - Deploy both EKS clusters (platform: VPC/RDS/add-ons; team: VPC/peering)
+#     task coder         - Deploy Coder to the platform cluster
 #     task init          - Initialise Coder, then apply platform config (license,
 #                          provisioner keys) via Terraform; starts a persistent port-forward
-#     task coder-config  - Re-apply platform config alone (e.g. after rotating licence.lic)
-#     task provisioner-key - Mint/fetch team-demo's provisioner key alone
+#     task coder-config  - Re-apply platform config alone (e.g. after rotating licence.lic),
+#                          then redeploy the team cluster's external provisioner
 #
 #   Utility tasks:
 #     task status            - Check Coder pod status
@@ -25,7 +26,8 @@
 #     task port-forward      - Ensure Coder is forwarded to localhost:8080
 #     task port-forward-stop - Stop the persistent port-forward
 #     task logs              - Stream Coder control plane logs
-#     task nodes        - List EKS nodes
+#     task nodes        - List the platform cluster's EKS nodes
+#     task team-nodes    - List the team cluster's EKS nodes
 #     task info         - Display connection information and credentials
 #     task audit-logs   - Export AI governance audit logs to data/audit-logs.json
 #     task ai-logs      - Export AI Bridge interception logs to data/ai-logs.json
@@ -76,9 +78,10 @@ tasks:
       - task: init
 
   infra:
-    desc: Deploy EKS cluster, RDS PostgreSQL, VPC, and cluster add-ons
+    desc: Deploy both EKS clusters — the platform (VPC, RDS, cluster add-ons) and the team cluster (VPC, peering)
     cmds:
       - bash scripts/10_deploy_core_infra.sh
+      - bash scripts/11_deploy_team_cluster.sh
 
   coder:
     desc: Deploy Coder to EKS via Terraform (Helm release)
@@ -92,15 +95,10 @@ tasks:
       - task: coder-config
 
   coder-config:
-    desc: Apply Coder platform config (license, provisioner keys) via the coderd Terraform provider — also runs as part of task init, but safe to re-run alone (e.g. after rotating licence.lic)
+    desc: Apply Coder platform config (license, provisioner keys), then deploy the team cluster's external provisioner with the freshly-minted key — also runs as part of task init, but safe to re-run alone (e.g. after rotating licence.lic)
     cmds:
       - bash scripts/40_deploy_coderd.sh
-
-  provisioner-key:
-    aliases: [key]
-    desc: Mint/fetch team-demo's provisioner key alone and print it
-    cmds:
-      - bash scripts/tools/provisioner_key.sh
+      - bash scripts/50_deploy_team_provisioner.sh
 
   # ---------------------------------------------------------------------------
   # Status and Kubernetes Operations
@@ -134,9 +132,14 @@ tasks:
       - bash scripts/tools/port_forward.sh stop
 
   nodes:
-    desc: List EKS nodes
+    desc: List the platform cluster's EKS nodes
     cmds:
       - kubectl get nodes -o wide
+
+  team-nodes:
+    desc: List the team cluster's EKS nodes
+    cmds:
+      - kubectl --context "{{.TEAM_EKS_CLUSTER_NAME}}-admin" get nodes -o wide
 
   logs:
     desc: Stream Coder control plane logs
@@ -210,11 +213,11 @@ tasks:
   # ---------------------------------------------------------------------------
 
   validate:
-    desc: terraform fmt/validate (all four terraform/ directories) + shellcheck
+    desc: terraform fmt/validate (all six terraform/ directories) + shellcheck
     cmds:
-      - for: [core-infra, addons, coder, coderd]
+      - for: [core-infra, addons, coder, coderd, cluster/team, cluster/team-provisioner]
         cmd: terraform -chdir=terraform/{{.ITEM}} fmt -check -diff
-      - for: [core-infra, addons, coder, coderd]
+      - for: [core-infra, addons, coder, coderd, cluster/team, cluster/team-provisioner]
         cmd: terraform -chdir=terraform/{{.ITEM}} validate
       - shellcheck scripts/*.sh scripts/lib/*.sh scripts/tools/*.sh scripts/logs/*.sh
 

@@ -1,6 +1,6 @@
 # Coder on EKS
 
-Deploys the Coder platform on Amazon Elastic Kubernetes Service: EKS, Amazon RDS for PostgreSQL, AWS Secrets Manager, and the Coder server itself, with full audit logging. This is the one-time platform bootstrap — re-run `infra`/`coder` only for infra changes or version upgrades, not routinely.
+Deploys the Coder platform on Amazon Elastic Kubernetes Service: EKS, Amazon RDS for PostgreSQL, AWS Secrets Manager, and the Coder server itself, with full audit logging — plus a second, peered team EKS cluster with its own external Coder provisioner, for workspaces that build away from the control plane. This is the one-time platform bootstrap — re-run `infra`/`coder` only for infra changes or version upgrades, not routinely.
 
 Workspaces, agent templates, and AI task provisioning live in a separate repo (if you have one) — this repo owns the platform layer only.
 
@@ -37,13 +37,17 @@ Copy `.env.example` to `.env`.
 |----------------|-------------|
 | `CODER_ACCESS_URL` | Internal NLB hostname Coder is reachable at — written by `task coder` |
 | `CODER_API_TOKEN` | API token for the `coderd` Terraform provider — written by `task init`, re-minted if the old one stops authenticating |
-| `EKS_CLUSTER_NAME` | The EKS cluster's name — written by `task infra` |
+| `EKS_CLUSTER_NAME` | The platform EKS cluster's name — written by `task infra` |
 | `RDS_ENDPOINT` | The RDS instance's connection endpoint — written by `task infra` |
 | `RDS_DATABASE` | The Coder database name — written by `task infra` |
 | `RDS_ADMIN_USERNAME` | The RDS admin username — written by `task infra` |
+| `TEAM_EKS_CLUSTER_NAME` | The team EKS cluster's name — written by `task infra` |
 
-Region is fixed to `eu-west-1` in Terraform, not a variable — your
-`AWS_PROFILE` must resolve to that region.
+The platform cluster's region is fixed to `eu-west-1` in Terraform, not a
+variable — your `AWS_PROFILE` must resolve to that region. The team cluster's
+region (`eu-west-2`, deliberately different so the two VPCs need real
+peering) is explicit everywhere it's used, so it doesn't depend on your
+profile's default region.
 
 GitHub external auth uses device flow (a code entered at
 `github.com/login/device`), not a redirect — enable "Device Flow" on the
@@ -51,15 +55,25 @@ GitHub OAuth App's settings page or authorization will fail.
 
 ## Node Pools
 
-Two dedicated EKS node pools (`terraform/core-infra/main.tf`), each labeled
-*and* tainted so nothing lands there without a matching `nodeSelector` +
-toleration. Workspace pods aren't scheduled on this cluster at all — they
-run on a separate, team-owned cluster.
+Each EKS cluster has its own dedicated node pools, each labeled *and* tainted
+so nothing lands there without a matching `nodeSelector` + toleration.
+Workspace pods aren't scheduled on the platform cluster at all — they run on
+the team cluster's `workspaces` pool.
+
+**Platform cluster** (`terraform/core-infra/main.tf`):
 
 | Pool | Function | Runs | Instance type |
 |------|----------|------|----------------|
 | `coderd` | Static control plane, per [Coder's validated-architectures guidance](https://coder.com/docs/admin/infrastructure/validated-architectures) | Coder server only (2 replicas, 1 vCPU/2Gi request, 2 vCPU/4Gi limit each — requests below limits so a rollout's surge pod has room) | `m6i.xlarge` |
 | `system` | Everything the EKS cluster itself needs to run, kept separate so a misbehaving controller can't starve `coderd` | ALB controller, EBS CSI controller, CoreDNS, Secrets Store CSI driver | `m6i.large` |
+
+**Team cluster** (`terraform/cluster/team/eks.tf`):
+
+| Pool | Function | Runs | Instance type |
+|------|----------|------|----------------|
+| `system` | Same role as the platform's `system` pool, on this cluster | CoreDNS, EBS CSI controller | `m6i.large` |
+| `provisioner` | Isolated from the workspace pods it builds | The external Coder provisioner daemon only | `m6i.large` |
+| `workspaces` | Actual workspace compute | Workspace pods (template repos schedule onto it via a matching `nodeSelector`/`tolerations`) | `m6i.2xlarge` |
 
 ## Premium License (optional)
 
@@ -126,13 +140,12 @@ task nuke
 |------|-------------|
 | `task login` | Validate AWS credentials |
 | `task up` | Full deploy — `infra` + `coder` + `init` (incl. platform config) in one command |
-| `task infra` | Deploy EKS + RDS PostgreSQL + VPC + cluster add-ons |
-| `task coder` | Deploy Coder Helm release to EKS |
+| `task infra` | Deploy both EKS clusters — platform (RDS, VPC, cluster add-ons) and team (VPC, peering) |
+| `task coder` | Deploy Coder Helm release to the platform cluster |
 | `task init` | Create Coder admin user + API token, then apply platform config via `coder-config` |
-| `task coder-config` | Re-apply Coder platform config (license, provisioner keys) alone — e.g. after rotating `licence.lic` |
-| `task provisioner-key` | Mint/fetch team-demo's provisioner key alone |
-| `task clean` | Reset Coder to clean state (keeps EKS + RDS) |
-| `task nuke` | Destroy all AWS infrastructure |
+| `task coder-config` | Re-apply Coder platform config (license, provisioner keys) and the team cluster's provisioner — e.g. after rotating `licence.lic` |
+| `task clean` | Reset Coder to clean state (keeps both EKS clusters + RDS) |
+| `task nuke` | Destroy all AWS infrastructure — both clusters |
 | `task status` | Check Coder pod status |
 | `task pods` | List pods with node placement |
 | `task ports` | Show Coder service and internal NLB hostname |

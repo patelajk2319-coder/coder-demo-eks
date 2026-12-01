@@ -8,7 +8,8 @@
 # The DB drop below also wipes everything terraform/coderd manages (license,
 # provisioner keys) — they're DB-backed Coder platform resources, same as
 # templates/workspaces. coder-config mints a *new* provisioner key on
-# re-apply, so any external provisioner's .env needs updating with it too.
+# re-apply and redeploys the team cluster's provisioner with it automatically
+# (terraform_remote_state) — no manual handoff needed.
 
 set -euo pipefail
 
@@ -114,6 +115,5 @@ rm -f "${ROOT_DIR}/coder-init.json"
 info "Access URL cleared, coder-init.json removed"
 
 echo ""
-info "Coder has been reset — EKS and RDS are still running"
+info "Coder has been reset — both EKS clusters and RDS are still running"
 info "Re-deploy with: task coder && task init"
-info "Then: task provisioner-key — update any external provisioner's .env with it"

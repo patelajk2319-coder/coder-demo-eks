@@ -9,6 +9,8 @@ CORE_TF_DIR="${ROOT_DIR}/terraform/core-infra"
 ADDONS_TF_DIR="${ROOT_DIR}/terraform/addons"
 CODER_TF_DIR="${ROOT_DIR}/terraform/coder"
 CODERD_TF_DIR="${ROOT_DIR}/terraform/coderd"
+TEAM_PROVISIONER_TF_DIR="${ROOT_DIR}/terraform/cluster/team-provisioner"
+TEAM_TF_DIR="${ROOT_DIR}/terraform/cluster/team"
 
 # shellcheck source=scripts/lib/colors.sh
 source "${SCRIPT_DIR}/../lib/colors.sh"
@@ -63,17 +65,35 @@ if [[ -f "${ADDONS_TF_DIR}/terraform.tfstate" ]]; then
     || warn "Destroying terraform/addons failed — some resources may require manual cleanup in the AWS console"
 fi
 
+# Destroy the team cluster's provisioner and the cluster itself next, while
+# its own k8s/helm providers are still reachable, and before core-infra's
+# VPC below — the team cluster's peering connection into it would otherwise
+# block that VPC's teardown (DependencyViolation).
+if [[ -f "${TEAM_PROVISIONER_TF_DIR}/terraform.tfstate" ]]; then
+  section "Destroying team provisioner, EBS CSI driver, and gp3 StorageClass..."
+  terraform -chdir="${TEAM_PROVISIONER_TF_DIR}" destroy -auto-approve \
+    || warn "Destroying terraform/cluster/team-provisioner failed — some resources may require manual cleanup in the AWS console"
+fi
+
+if [[ -f "${TEAM_TF_DIR}/terraform.tfstate" ]]; then
+  section "Destroying team VPC, EKS cluster, CloudWatch logs, and platform peering..."
+  terraform -chdir="${TEAM_TF_DIR}" destroy -auto-approve \
+    || warn "Destroying terraform/cluster/team failed — some resources (including the peering connection) may require manual cleanup, and will block the platform VPC destroy below"
+fi
+
 section "Destroying VPC, EKS, RDS, and Secrets Manager..."
 terraform -chdir="${CORE_TF_DIR}" destroy -auto-approve \
   -var="github_oauth_client_secret=${GITHUB_OAUTH_CLIENT_SECRET}" \
   || warn "Terraform destroy failed — some resources may require manual cleanup in the AWS console"
 
-# terraform/coder, terraform/coderd, and terraform/addons state now refer to
-# resources that no longer exist — clear them.
-section "Clearing local terraform/coder, terraform/coderd, and terraform/addons state..."
+# terraform/coder, terraform/coderd, terraform/addons, and the team
+# cluster's own states now refer to resources that no longer exist — clear them.
+section "Clearing local terraform/coder, terraform/coderd, terraform/addons, and team cluster state..."
 rm -f "${CODER_TF_DIR}"/terraform.tfstate "${CODER_TF_DIR}"/terraform.tfstate.backup
 rm -f "${CODERD_TF_DIR}"/terraform.tfstate "${CODERD_TF_DIR}"/terraform.tfstate.backup
 rm -f "${ADDONS_TF_DIR}"/terraform.tfstate "${ADDONS_TF_DIR}"/terraform.tfstate.backup
+rm -f "${TEAM_PROVISIONER_TF_DIR}"/terraform.tfstate "${TEAM_PROVISIONER_TF_DIR}"/terraform.tfstate.backup
+rm -f "${TEAM_TF_DIR}"/terraform.tfstate "${TEAM_TF_DIR}"/terraform.tfstate.backup
 
 rm -f "${ROOT_DIR}/coder-init.json"
 info "All AWS resources destroyed"
