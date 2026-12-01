@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Export Coder AI Bridge interception logs to data/ai-logs.json.
+# Export Coder AI Gateway sessions (prompts, token usage, per-thread detail)
+# to data/ai-logs.json.
 
 set -euo pipefail
 
@@ -25,5 +26,8 @@ set +a
 
 mkdir -p "${ROOT_DIR}/data"
 
-fetch_coder_json "/api/v2/aibridge/interceptions?limit=100&offset=0" \
-  "${ROOT_DIR}/data/ai-logs.json" "AI Bridge interceptions"
+# /interceptions was the legacy pre-rename endpoint; current coderd (confirmed
+# live against v2.36.5) serves this under /sessions — same route tree also
+# answers at /api/v2/ai-gateway/sessions.
+fetch_coder_json "/api/v2/aibridge/sessions?limit=100" \
+  "${ROOT_DIR}/data/ai-logs.json" "AI Gateway sessions"
