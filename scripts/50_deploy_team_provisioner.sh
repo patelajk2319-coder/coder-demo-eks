@@ -16,6 +16,17 @@ TEAM_TF_DIR="${ROOT_DIR}/terraform/cluster/team"
 # shellcheck source=scripts/lib/colors.sh
 source "${SCRIPT_DIR}/lib/colors.sh"
 
+if [[ ! -f "${ROOT_DIR}/.env" ]]; then
+  error ".env not found — run task infra first"
+  exit 1
+fi
+set -a
+# shellcheck source=/dev/null
+source "${ROOT_DIR}/.env"
+set +a
+
+: "${AWS_PROFILE:?AWS_PROFILE must be set in .env}"
+
 if [[ ! -f "${TEAM_TF_DIR}/terraform.tfstate" ]]; then
   error "Team cluster not found — run scripts/11_deploy_team_cluster.sh first"
   exit 1

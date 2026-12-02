@@ -9,7 +9,7 @@ variable "provisioner_replicas" {
 variable "coder_version" {
   description = "coder-provisioner chart version — must match terraform/coder's coder_version"
   type        = string
-  default     = "2.36.5"
+  default     = "2.39.5"
 }
 
 variable "tags" {
