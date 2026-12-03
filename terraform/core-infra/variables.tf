@@ -23,9 +23,9 @@ variable "database_subnet_cidrs" {
 }
 
 variable "kubernetes_version" {
-  description = "Kubernetes version for the EKS cluster"
+  description = "Kubernetes version for the EKS cluster. Null (the default) resolves to the latest version currently in EKS standard support at apply time — see locals.tf. Safe for a from-scratch cluster; pin explicitly instead if ever re-applying in place against an existing cluster, since EKS rejects skipping minor versions."
   type        = string
-  default     = "1.31"
+  default     = null
 }
 
 variable "node_instance_type" {
