@@ -179,13 +179,10 @@ resource "helm_release" "coder" {
           # this cap instead of CODER_MAX_TOKEN_LIFETIME — defaults to 168h if unset.
           { name = "CODER_MAX_ADMIN_TOKEN_LIFETIME", value = "876h" },
           { name = "CODER_DEFAULT_OAUTH_REFRESH_LIFETIME", value = "876h" },
-          { name = "CODER_AIBRIDGE_ENABLED", value = "true" },
-          # Authenticated via this pod's IRSA role, not a static API key.
-          { name = "CODER_AIBRIDGE_BEDROCK_REGION", value = "eu-west-1" },
-          # Needs CODER_VERSION >= 2.36.5, else Bedrock rejects claude-sonnet-5's
-          # "adaptive" thinking schema.
-          { name = "CODER_AIBRIDGE_BEDROCK_MODEL", value = "eu.anthropic.claude-sonnet-5" },
-          { name = "CODER_AIBRIDGE_BEDROCK_SMALL_FAST_MODEL", value = "eu.anthropic.claude-haiku-4-5-20251001-v1:0" },
+          { name = "CODER_AI_GATEWAY_ENABLED", value = "true" },
+          # The Bedrock provider itself is no longer configurable via env
+          # vars — it's a database-stored resource, see
+          # terraform/coderd/main.tf's coderd_ai_provider.anthropic.
           # Device flow, not browser-redirect — the redirect callback is built
           # from CODER_ACCESS_URL, which a developer's browser can't reach.
           { name = "CODER_EXTERNAL_AUTH_0_ID", value = "github" },
