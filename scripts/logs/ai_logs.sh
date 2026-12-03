@@ -26,8 +26,7 @@ set +a
 
 mkdir -p "${ROOT_DIR}/data"
 
-# /interceptions was the legacy pre-rename endpoint; current coderd (confirmed
-# live against v2.36.5) serves this under /sessions — same route tree also
-# answers at /api/v2/ai-gateway/sessions.
+# /interceptions is the legacy pre-rename endpoint; current coderd serves
+# this under /sessions (same route tree also answers at /api/v2/ai-gateway/sessions).
 fetch_coder_json "/api/v2/aibridge/sessions?limit=100" \
   "${ROOT_DIR}/data/ai-logs.json" "AI Gateway sessions"

@@ -23,12 +23,10 @@ resource "coderd_provisioner_key" "team_demo" {
   }
 }
 
-# AI Gateway providers are database-stored, not env/YAML configured — this
-# is the only way to register one. Name "anthropic" matches the route path
-# templates already point ANTHROPIC_BASE_URL at (.../aibridge/anthropic).
-# No access_key_wo/access_key_secret_wo — authenticates via the coderd pod's
-# own IRSA role (AWS SDK default credential chain), same as the rest of this
-# stack.
+# AI Gateway providers are database-stored, not env/YAML — this is the only
+# way to register one. Name must stay "anthropic", matching the route path
+# templates already point ANTHROPIC_BASE_URL at. No access_key_wo — auths
+# via the coderd pod's own IRSA role, same as the rest of this stack.
 resource "coderd_ai_provider" "anthropic" {
   type         = "bedrock"
   name         = "anthropic"
