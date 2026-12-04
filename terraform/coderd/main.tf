@@ -41,3 +41,11 @@ resource "coderd_ai_provider" "anthropic" {
     }
   }
 }
+
+# Groups default to a $0 AI budget until a limit is explicitly set — without
+# this, every AI Gateway request is refused outright. "Everyone"'s group ID
+# is always the organization ID.
+resource "coderd_ai_group_budget" "everyone" {
+  group_id    = data.coderd_organization.default.id
+  spend_limit = 100000000 # $100/member/month
+}
