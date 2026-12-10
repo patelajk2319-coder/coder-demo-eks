@@ -151,7 +151,8 @@ task nuke
 | `task ports` | Show Coder service and internal NLB hostname |
 | `task port-forward` | Forward Coder to localhost:8080 for browser/CLI access |
 | `task port-forward-stop` | Stop the persistent port-forward |
-| `task nodes` | List EKS nodes |
+| `task nodes` | List the platform cluster's EKS nodes |
+| `task team-nodes` | List the team cluster's EKS nodes |
 | `task logs` | Stream Coder control plane logs |
 | `task info` | Display connection info and credentials |
 | `task audit-logs` | Export AI governance audit logs |

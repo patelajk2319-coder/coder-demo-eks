@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Deploy the team's own VPC, EKS cluster, CloudWatch logs, and the peering
-# connection back to the platform (terraform/cluster/team — pure AWS, no
-# kubernetes/helm provider, matching terraform/core-infra's own split).
-# Requires terraform/core-infra to already be applied — peering.tf reads its
-# VPC/cluster via terraform_remote_state.
+# Deploys terraform/cluster/team: the team's VPC, EKS cluster, and its
+# peering connection back to the platform. Requires core-infra to already
+# be applied.
 
 set -euo pipefail
 

@@ -39,10 +39,8 @@ resource "aws_eks_addon" "ebs_csi" {
   })
 }
 
-# Matches runsc's registration in the workspaces node group's
-# cloudinit_pre_nodeadm (terraform/cluster/team/eks.tf). Any pod can opt in
-# via runtime_class_name — no taint, so pods without it still land on the
-# same pool using runc.
+# Matches runsc's registration in terraform/cluster/team/eks.tf.
+# No taint — pods opt in via runtime_class_name, others still use runc.
 resource "kubernetes_runtime_class_v1" "gvisor" {
   metadata {
     name = "gvisor"
@@ -195,13 +193,9 @@ resource "helm_release" "provisioner" {
           }
         ]
 
-        # Unlike the main coder chart, this one's affinity default is empty
-        # -- added explicitly so replicas spread across nodes in the pool
-        # once provisioner_replicas > 1. app.kubernetes.io/instance resolves
-        # to the Helm release name (coder-provisioner, this resource's
-        # `name` below), not "coder" -- the chart's own commented-out
-        # example uses "coder" and would silently match zero pods if copied
-        # as-is.
+        # Spreads replicas across nodes once provisioner_replicas > 1.
+        # app.kubernetes.io/instance is the Helm release name
+        # (coder-provisioner), not "coder" as the chart's own example shows.
         affinity = {
           podAntiAffinity = {
             preferredDuringSchedulingIgnoredDuringExecution = [

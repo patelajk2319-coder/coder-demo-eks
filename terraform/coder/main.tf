@@ -180,11 +180,8 @@ resource "helm_release" "coder" {
           { name = "CODER_MAX_ADMIN_TOKEN_LIFETIME", value = "876h" },
           { name = "CODER_DEFAULT_OAUTH_REFRESH_LIFETIME", value = "876h" },
           { name = "CODER_AI_GATEWAY_ENABLED", value = "true" },
-          # The Bedrock provider itself is no longer configurable via env
-          # vars — it's a database-stored resource, see
-          # terraform/coderd/main.tf's coderd_ai_provider.anthropic.
-          # Device flow, not browser-redirect — the redirect callback is built
-          # from CODER_ACCESS_URL, which a developer's browser can't reach.
+          # Bedrock provider config lives in terraform/coderd's coderd_ai_provider.anthropic now, not env vars.
+          # Device flow, not browser-redirect — a developer's browser can't reach CODER_ACCESS_URL.
           { name = "CODER_EXTERNAL_AUTH_0_ID", value = "github" },
           { name = "CODER_EXTERNAL_AUTH_0_TYPE", value = "github" },
           { name = "CODER_EXTERNAL_AUTH_0_CLIENT_ID", value = var.github_oauth_client_id },

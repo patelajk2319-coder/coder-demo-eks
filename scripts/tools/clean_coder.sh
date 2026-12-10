@@ -1,15 +1,7 @@
 #!/usr/bin/env bash
-# Reset Coder to a clean state, leaving EKS and RDS intact: destroys the Helm
-# release and terraform/coder state, drops and recreates the database, clears
-# the access URL from .env. Doesn't touch workspace namespaces (coder-ws-*) —
-# run your workspaces repo's clean task first if you have one.
-# After this: task coder && task init (init now chains into coder-config)
-#
-# The DB drop below also wipes everything terraform/coderd manages (license,
-# provisioner keys) — they're DB-backed Coder platform resources, same as
-# templates/workspaces. coder-config mints a *new* provisioner key on
-# re-apply and redeploys the team cluster's provisioner with it automatically
-# (terraform_remote_state) — no manual handoff needed.
+# Resets Coder to a clean state, leaving EKS/RDS intact: destroys the
+# Helm release and both terraform/coder and terraform/coderd state.
+# Re-run task coder && task init to redeploy both from scratch.
 
 set -euo pipefail
 
@@ -103,7 +95,6 @@ kubectl exec pg-reset --namespace=default -- \
 kubectl exec pg-reset --namespace=default -- \
   psql -h "${PG_HOST}" -U "${RDS_ADMIN_USERNAME}" -d postgres \
   -c "CREATE DATABASE ${DB_NAME} WITH ENCODING='UTF8' LC_COLLATE='en_US.utf8' LC_CTYPE='en_US.utf8' TEMPLATE=template0;"
-
 
 kubectl delete pod pg-reset --namespace=default &>/dev/null
 info "Database '${DB_NAME}' reset"

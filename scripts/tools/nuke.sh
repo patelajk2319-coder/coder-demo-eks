@@ -43,11 +43,9 @@ fi
 
 stop_coder_port_forward
 
-# Destroy Coder first, while the cluster's AWS Load Balancer Controller is
-# still alive: the Service's NLB, target group, and security groups are
-# created by that controller, not Terraform. Destroying it later (once the
-# controller itself is gone) orphans them and blocks VPC teardown on
-# DependencyViolation.
+# Destroy Coder first, while the ALB controller is still alive — it owns
+# the NLB/target group/security groups, not Terraform, so destroying
+# later orphans them and blocks VPC teardown.
 if [[ -f "${CODER_TF_DIR}/terraform.tfstate" ]]; then
   section "Destroying Coder (lets the AWS Load Balancer Controller clean up the NLB first)..."
   terraform -chdir="${CODER_TF_DIR}" destroy -auto-approve \
@@ -65,10 +63,8 @@ if [[ -f "${ADDONS_TF_DIR}/terraform.tfstate" ]]; then
     || warn "Destroying terraform/addons failed — some resources may require manual cleanup in the AWS console"
 fi
 
-# Destroy the team cluster's provisioner and the cluster itself next, while
-# its own k8s/helm providers are still reachable, and before core-infra's
-# VPC below — the team cluster's peering connection into it would otherwise
-# block that VPC's teardown (DependencyViolation).
+# Destroy the team cluster before core-infra's VPC — its peering
+# connection would otherwise block that VPC's teardown.
 if [[ -f "${TEAM_PROVISIONER_TF_DIR}/terraform.tfstate" ]]; then
   section "Destroying team provisioner, EBS CSI driver, and gp3 StorageClass..."
   terraform -chdir="${TEAM_PROVISIONER_TF_DIR}" destroy -auto-approve \

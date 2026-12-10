@@ -114,11 +114,8 @@ module "eks" {
         }
       }
 
-      # AL2023 (our default ami_type) takes extra nodeadm user-data as
-      # cloudinit_pre_nodeadm, not pre_bootstrap_user_data — that variable
-      # only applies to AL2/Bottlerocket/Windows. The NodeConfig part is
-      # merged into nodeadm's own containerd config, not patched after, so
-      # there's no ordering race with nodeadm's own bootstrap.
+      # AL2023 uses cloudinit_pre_nodeadm, not pre_bootstrap_user_data
+      # (AL2/Bottlerocket/Windows only).
       cloudinit_pre_nodeadm = [
         {
           content_type = "application/node.eks.aws"
