@@ -100,8 +100,10 @@ resource "kubernetes_cluster_role" "workspace_provisioner" {
 
   rule {
     api_groups = [""]
-    resources  = ["namespaces", "pods", "persistentvolumeclaims"]
-    verbs      = ["create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"]
+    # services/configmaps: the per-workspace Squid proxy (Sandbox Agents
+    # migration) needs both.
+    resources = ["namespaces", "pods", "persistentvolumeclaims", "services", "configmaps"]
+    verbs     = ["create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"]
   }
 
   rule {
