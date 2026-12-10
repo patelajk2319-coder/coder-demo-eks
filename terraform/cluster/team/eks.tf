@@ -107,6 +107,43 @@ module "eks" {
           effect = "NO_SCHEDULE"
         }
       }
+
+      # AL2023 (our default ami_type) takes extra nodeadm user-data as
+      # cloudinit_pre_nodeadm, not pre_bootstrap_user_data — that variable
+      # only applies to AL2/Bottlerocket/Windows. The NodeConfig part is
+      # merged into nodeadm's own containerd config, not patched after, so
+      # there's no ordering race with nodeadm's own bootstrap.
+      cloudinit_pre_nodeadm = [
+        {
+          content_type = "application/node.eks.aws"
+          content      = <<-EOT
+            ---
+            apiVersion: node.eks.aws/v1alpha1
+            kind: NodeConfig
+            spec:
+              containerd:
+                config: |
+                  [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runsc]
+                    runtime_type = 'io.containerd.runsc.v1'
+          EOT
+        },
+        {
+          content_type = "text/x-shellscript; charset=\"us-ascii\""
+          content      = <<-EOT
+            #!/bin/bash
+            set -euxo pipefail
+            GVISOR_RELEASE="20261207.3"
+            ARCH=$(uname -m)
+            URL="https://storage.googleapis.com/gvisor/releases/release/$${GVISOR_RELEASE}/$${ARCH}"
+            cd /tmp
+            curl -fsSLO "$${URL}/gvisor.tar.bz2"
+            curl -fsSLO "$${URL}/gvisor.tar.bz2.sha512"
+            sha512sum -c gvisor.tar.bz2.sha512
+            tar -xjf gvisor.tar.bz2 -C /usr/local/bin
+            rm -f gvisor.tar.bz2 gvisor.tar.bz2.sha512
+          EOT
+        }
+      ]
     }
   }
 

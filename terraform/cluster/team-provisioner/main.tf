@@ -39,6 +39,17 @@ resource "aws_eks_addon" "ebs_csi" {
   })
 }
 
+# Matches runsc's registration in the workspaces node group's
+# cloudinit_pre_nodeadm (terraform/cluster/team/eks.tf). Any pod can opt in
+# via runtime_class_name — no taint, so pods without it still land on the
+# same pool using runc.
+resource "kubernetes_runtime_class_v1" "gvisor" {
+  metadata {
+    name = "gvisor"
+  }
+  handler = "runsc"
+}
+
 resource "kubernetes_storage_class" "gp3" {
   metadata {
     name = "gp3"
