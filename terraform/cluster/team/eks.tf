@@ -33,6 +33,12 @@ module "eks" {
   addons = {
     vpc-cni = {
       before_compute = true
+      # Off by default — confirmed live, every NetworkPolicy on this
+      # cluster (including the per-workspace ones predating this) was
+      # silently unenforced without this. Needs vpc-cni >= v1.14.0.
+      configuration_values = jsonencode({
+        enableNetworkPolicy = "true"
+      })
     }
     kube-proxy = {
       before_compute = true
