@@ -124,6 +124,25 @@ Then open `http://localhost:8080` in a browser and log in with
 
 Run `task info` to see the internal access URL, admin credentials, and cluster state.
 
+### Known gap: GitHub external auth's "Login with GitHub" button
+
+The create-workspace page's "Login with GitHub" button opens a popup at the
+coderd-configured `CODER_ACCESS_URL` — the internal NLB hostname, unreachable
+from a browser outside the VPC — so it renders blank. This is a coderd
+frontend gap (the button isn't device-flow aware; confirmed against
+`coder/coder` v2.39.5 source), not a misconfiguration here, and it only
+surfaces because `CODER_ACCESS_URL` is deliberately internal-only.
+
+Workaround: open `http://localhost:8080/external-auth/github` directly in the
+same tab (via `task port-forward`) instead of clicking the button — that route
+renders the device-code flow inline and works fine.
+
+In production this wouldn't come up: real deployments reach `CODER_ACCESS_URL`
+through a VPN (AWS Client VPN, Direct Connect, etc.) plus a private Route 53
+hosted zone, so the browser's address bar already matches the access URL the
+button targets. This repo's port-forward is a stand-in for that VPN, chosen to
+keep the demo's AWS footprint small — see `scripts/lib/port_forward.sh`.
+
 ## Cleanup
 
 ```bash
@@ -151,7 +170,8 @@ task nuke
 | `task ports` | Show Coder service and internal NLB hostname |
 | `task port-forward` | Forward Coder to localhost:8080 for browser/CLI access |
 | `task port-forward-stop` | Stop the persistent port-forward |
-| `task nodes` | List EKS nodes |
+| `task nodes` | List the platform cluster's EKS nodes |
+| `task team-nodes` | List the team cluster's EKS nodes |
 | `task logs` | Stream Coder control plane logs |
 | `task info` | Display connection info and credentials |
 | `task audit-logs` | Export AI governance audit logs |

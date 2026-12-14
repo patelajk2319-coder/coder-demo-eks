@@ -33,6 +33,12 @@ module "eks" {
   addons = {
     vpc-cni = {
       before_compute = true
+      # Off by default — confirmed live, every NetworkPolicy on this
+      # cluster (including the per-workspace ones predating this) was
+      # silently unenforced without this. Needs vpc-cni >= v1.14.0.
+      configuration_values = jsonencode({
+        enableNetworkPolicy = "true"
+      })
     }
     kube-proxy = {
       before_compute = true
@@ -107,6 +113,40 @@ module "eks" {
           effect = "NO_SCHEDULE"
         }
       }
+
+      # AL2023 uses cloudinit_pre_nodeadm, not pre_bootstrap_user_data
+      # (AL2/Bottlerocket/Windows only).
+      cloudinit_pre_nodeadm = [
+        {
+          content_type = "application/node.eks.aws"
+          content      = <<-EOT
+            ---
+            apiVersion: node.eks.aws/v1alpha1
+            kind: NodeConfig
+            spec:
+              containerd:
+                config: |
+                  [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runsc]
+                    runtime_type = 'io.containerd.runsc.v1'
+          EOT
+        },
+        {
+          content_type = "text/x-shellscript; charset=\"us-ascii\""
+          content      = <<-EOT
+            #!/bin/bash
+            set -euxo pipefail
+            GVISOR_RELEASE="20261207.3"
+            ARCH=$(uname -m)
+            URL="https://storage.googleapis.com/gvisor/releases/release/$${GVISOR_RELEASE}/$${ARCH}"
+            cd /tmp
+            curl -fsSLO "$${URL}/gvisor.tar.bz2"
+            curl -fsSLO "$${URL}/gvisor.tar.bz2.sha512"
+            sha512sum -c gvisor.tar.bz2.sha512
+            tar -xjf gvisor.tar.bz2 -C /usr/local/bin
+            rm -f gvisor.tar.bz2 gvisor.tar.bz2.sha512
+          EOT
+        }
+      ]
     }
   }
 

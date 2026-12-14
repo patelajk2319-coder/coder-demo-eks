@@ -1,11 +1,6 @@
-# Exposes /dev/fuse to pods on the workspaces node pool as a proper,
-# kubelet-accounted extended resource (smarter-devices/fuse) — not a
-# hostPath bypass. Needed for rootless Podman's fuse-overlayfs storage
-# driver in coder-template-api-python-podman, which requests this
-# resource explicitly rather than mounting the host device directly.
-#
-# smarter-device-manager: https://github.com/smarter-project/smarter-device-manager
-# Pinned to its latest tagged release as of 2026-11-02.
+# Exposes /dev/fuse as a kubelet-accounted resource (smarter-devices/fuse)
+# for rootless Podman's fuse-overlayfs driver, not a hostPath bypass.
+# smarter-device-manager: github.com/smarter-project/smarter-device-manager
 
 resource "kubernetes_namespace" "smarter_device_manager" {
   metadata {

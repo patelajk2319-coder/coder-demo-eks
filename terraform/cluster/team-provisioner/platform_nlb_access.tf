@@ -1,10 +1,6 @@
-# Security group rule: allow the team cluster to reach the platform's NLB
-# listener. Lives here, not in ../team, because the AWS Load Balancer
-# Controller only creates this security group once terraform/coder deploys
-# Coder's Service — which happens after ../team (task infra) but before
-# this module (task coder-config).
-#
-# Found by tag, not a Terraform output — the LB controller owns this SG.
+# Allows the team cluster to reach the platform's NLB listener. Lives
+# here, not ../team, since the ALB controller only creates this security
+# group after terraform/coder deploys. Found by tag, not an output.
 data "aws_security_group" "platform_nlb" {
   provider = aws.platform
 

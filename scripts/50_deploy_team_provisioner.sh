@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# Deploy the EBS CSI driver + gp3 StorageClass and the Coder external
-# provisioner onto the team cluster (terraform/cluster/team-provisioner).
-# Needs: the team cluster (scripts/11_deploy_team_cluster.sh) and the
-# provisioner key coderd_provisioner_key.team_demo mints (terraform/coderd,
-# applied by this same task — coder-config) to already exist. Both are read
-# via terraform_remote_state, not .env — no manual key handoff anymore.
+# Deploys terraform/cluster/team-provisioner: the EBS CSI driver, gp3
+# StorageClass, and Coder's external provisioner. Needs the team cluster
+# and its provisioner key (terraform/coderd) to already exist.
 
 set -euo pipefail
 

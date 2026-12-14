@@ -15,6 +15,8 @@ source "${ROOT_DIR}/.env"
 set +a
 # shellcheck source=scripts/lib/cluster_context.sh
 source "${SCRIPT_DIR}/../lib/cluster_context.sh"
+# shellcheck source=scripts/lib/port_forward.sh
+source "${SCRIPT_DIR}/../lib/port_forward.sh"
 
 INIT_FILE="${ROOT_DIR}/coder-init.json"
 
@@ -28,6 +30,8 @@ if [[ -f "${INIT_FILE}" ]]; then
   echo "  Password:            (see .env → CODER_ADMIN_PASSWORD)"
   echo ""
   info "For browser/CLI access from outside the VPC, run: task port-forward"
+  warn "GitHub \"Login with GitHub\" button opens a blank popup (internal-only access URL)."
+  warn "Authenticate instead at: http://localhost:${CODER_PORT_FORWARD_LOCAL_PORT}/external-auth/github"
 else
   warn "coder-init.json not found — run: task init"
 fi

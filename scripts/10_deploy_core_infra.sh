@@ -1,13 +1,7 @@
 #!/usr/bin/env bash
-# Deploy VPC, EKS cluster, CloudWatch logs, RDS, and Secrets Manager
-# (terraform/core-infra — pure AWS, no kubernetes/helm needed), then the AWS
-# Load Balancer Controller and Secrets Store CSI driver (terraform/addons —
-# needs the cluster to exist first) once the cluster is ready. Two separate
-# Terraform states so core-infra never hits the "cluster doesn't exist yet"
-# chicken-and-egg problem a combined kubernetes/helm provider config would.
-# terraform/addons reads core-infra's outputs directly via
-# terraform_remote_state, so this script only needs to extract the handful
-# of values other scripts use directly. Writes those back to .env.
+# Deploys terraform/core-infra (VPC, EKS, RDS, Secrets Manager), then
+# terraform/addons (ALB controller, Secrets Store CSI driver). Writes the
+# resulting cluster/RDS values back to .env.
 
 set -euo pipefail
 

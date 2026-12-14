@@ -103,14 +103,9 @@ resource "aws_route" "platform_private_to_team" {
   depends_on = [aws_vpc_peering_connection_accepter.platform]
 }
 
-# The NLB's own security-group ingress rule lives in
-# terraform/cluster/team-provisioner instead, not here — the AWS Load
-# Balancer Controller only creates that security group once terraform/coder
-# deploys Coder's Service, which happens after this module (part of task
-# infra, before task coder). Looking it up here would fail with "no matching
-# EC2 Security Group found" on every fresh deploy.
+# The NLB's security-group ingress rule lives in team-provisioner instead
+# — looking it up here would fail, since the ALB controller only creates
+# it once terraform/coder deploys, which runs after this module.
 
-# No private-zone association here, unlike the old standalone repo — this
-# repo's CODER_ACCESS_URL is the NLB's own AWS-assigned hostname (see
-# terraform/coder), which resolves via public DNS to a VPC-private address.
-# Reachability is the security-group rule above plus the routes, not DNS.
+# No private-zone association — CODER_ACCESS_URL is the NLB's own
+# AWS-assigned hostname, resolving via public DNS to a VPC-private address.

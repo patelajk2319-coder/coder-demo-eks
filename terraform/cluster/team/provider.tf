@@ -15,8 +15,5 @@ provider "aws" {
 }
 
 # No kubernetes provider here — pure AWS, matching terraform/core-infra's
-# own split. Anything needing a kubernetes/helm provider against this
-# cluster lives in ../team-provisioner instead, which always runs after
-# this module's script has refreshed the kubeconfig context — avoids the
-# "cluster doesn't exist (or kubeconfig points at a stale one) yet" problem
-# a combined apply would hit on every from-scratch deploy.
+# split. Anything needing kubernetes/helm against this cluster lives in
+# ../team-provisioner instead, avoiding a "cluster doesn't exist yet" race.

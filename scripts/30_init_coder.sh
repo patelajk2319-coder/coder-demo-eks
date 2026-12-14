@@ -85,11 +85,9 @@ info "Credentials written to coder-init.json"
 # — not this script. See below for the one-time API token that step needs.
 
 # ── Mint a long-lived API token for Terraform (the coderd provider) ───────────
-# A dedicated token, not this script's own interactive session token above:
-# keeps Terraform's auth independent of CODER_SESSION_DURATION and password
-# logins. Re-minted whenever the existing one no longer authenticates — not
-# just when .env is empty — so a token orphaned by a database reset (task
-# clean) gets replaced automatically instead of silently going stale.
+# Re-minted whenever the existing one no longer authenticates, not just
+# when .env is empty, so a database reset (task clean) doesn't leave it
+# silently stale.
 TOKEN_STILL_VALID=false
 if [[ -n "${CODER_API_TOKEN:-}" ]]; then
   if curl -sf -o /dev/null -H "Coder-Session-Token: ${CODER_API_TOKEN}" "${LOCAL_CODER_URL}/api/v2/users/me"; then
