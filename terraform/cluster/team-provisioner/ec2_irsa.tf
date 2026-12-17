@@ -89,22 +89,21 @@ data "aws_iam_policy_document" "provisioner_ec2" {
 
   # Each workspace template (coder-template-windows) manages its own security
   # group as a separate Terraform resource — distinct from RunInstances just
-  # using one that already exists, above. Creation scoped to the team VPC;
-  # tagging only at creation time; rule changes and deletion scoped to this
-  # project's own tag, so it can't touch a security group it didn't create.
+  # using one that already exists, above. ec2:Vpc doesn't work as a condition
+  # on CreateSecurityGroup's own "new resource" ARN (confirmed empirically via
+  # simulate-custom-policy — the pattern that scopes RunInstances' reference to
+  # an *existing* subnet/security-group doesn't apply to creating a brand new
+  # one); creation is scoped only to the security-group resource type. Actual
+  # use is still confined to the team VPC regardless, via RunInstances'
+  # own ec2:Vpc-scoped statement above — a security group created outside it
+  # can never be attached to an instance this role can launch. Tagging only
+  # at creation time; rule changes and deletion scoped to this project's own
+  # tag, so it can't touch a security group it didn't create.
   statement {
-    sid     = "CreateSecurityGroupInTeamVpc"
-    effect  = "Allow"
-    actions = ["ec2:CreateSecurityGroup"]
-    resources = [
-      "arn:aws:ec2:${local.aws_region}:${data.aws_caller_identity.current.account_id}:vpc/*",
-      "arn:aws:ec2:${local.aws_region}:${data.aws_caller_identity.current.account_id}:security-group/*",
-    ]
-    condition {
-      test     = "StringEquals"
-      variable = "ec2:Vpc"
-      values   = [local.team_vpc_arn]
-    }
+    sid       = "CreateSecurityGroup"
+    effect    = "Allow"
+    actions   = ["ec2:CreateSecurityGroup"]
+    resources = ["arn:aws:ec2:${local.aws_region}:${data.aws_caller_identity.current.account_id}:security-group/*"]
   }
 
   statement {
