@@ -31,6 +31,18 @@ data "aws_iam_policy_document" "provisioner_ec2" {
     resources = ["*"]
   }
 
+  # coder-template-windows resolves its AMI via AWS's own SSM-published
+  # pointer, not a name-filtered aws_ami lookup. Scoped to that one
+  # parameter path, not every SSM parameter in the account.
+  statement {
+    sid     = "ReadWindowsAmiSsmParameter"
+    effect  = "Allow"
+    actions = ["ssm:GetParameter"]
+    resources = [
+      "arn:aws:ssm:${local.aws_region}::parameter/aws/service/ami-windows-latest/*",
+    ]
+  }
+
   # RunInstances touches several resource types in one call; AWS requires
   # permission on each. Instance/volume/network-interface/key-pair can't be
   # scoped further (they don't exist until the call succeeds).
