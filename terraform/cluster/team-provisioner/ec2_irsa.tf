@@ -21,6 +21,7 @@ data "aws_iam_policy_document" "provisioner_ec2" {
     actions = [
       "ec2:DescribeInstances",
       "ec2:DescribeInstanceStatus",
+      "ec2:DescribeInstanceAttribute",
       "ec2:DescribeInstanceTypes",
       "ec2:DescribeImages",
       "ec2:DescribeSubnets",
