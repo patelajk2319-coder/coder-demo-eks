@@ -159,6 +159,12 @@ resource "helm_release" "provisioner" {
     value = "key"
   }
 
+  # EC2 permissions (coder-template-windows) — see ec2_irsa.tf.
+  set {
+    name  = "coder.serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
+    value = module.provisioner_ec2_irsa.arn
+  }
+
   # Chart default is 2 CPU / 4Gi per replica — real overkill for a daemon
   # that's mostly idle between builds.
   set {

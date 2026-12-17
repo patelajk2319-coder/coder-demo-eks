@@ -12,3 +12,13 @@ output "vpc_cidr_block" {
   description = "This cluster's VPC CIDR — used by terraform/cluster/team-provisioner's platform-side security group rule"
   value       = module.vpc.vpc_cidr_block
 }
+
+output "vpc_id" {
+  description = "This cluster's VPC ID — scopes the EC2 IAM policy (team-provisioner) to this VPC, not the whole account"
+  value       = module.vpc.vpc_id
+}
+
+output "private_subnets" {
+  description = "Private subnet IDs in this VPC — for workspace EC2 instances (coder-template-windows)"
+  value       = module.vpc.private_subnets
+}
