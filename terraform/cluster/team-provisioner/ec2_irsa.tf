@@ -87,6 +87,56 @@ data "aws_iam_policy_document" "provisioner_ec2" {
     }
   }
 
+  # Each workspace template (coder-template-windows) manages its own security
+  # group as a separate Terraform resource — distinct from RunInstances just
+  # using one that already exists, above. Creation scoped to the team VPC;
+  # tagging only at creation time; rule changes and deletion scoped to this
+  # project's own tag, so it can't touch a security group it didn't create.
+  statement {
+    sid     = "CreateSecurityGroupInTeamVpc"
+    effect  = "Allow"
+    actions = ["ec2:CreateSecurityGroup"]
+    resources = [
+      "arn:aws:ec2:${local.aws_region}:${data.aws_caller_identity.current.account_id}:vpc/*",
+      "arn:aws:ec2:${local.aws_region}:${data.aws_caller_identity.current.account_id}:security-group/*",
+    ]
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:Vpc"
+      values   = [local.team_vpc_arn]
+    }
+  }
+
+  statement {
+    sid       = "TagSecurityGroupOnCreateOnly"
+    effect    = "Allow"
+    actions   = ["ec2:CreateTags"]
+    resources = ["arn:aws:ec2:${local.aws_region}:${data.aws_caller_identity.current.account_id}:security-group/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:CreateAction"
+      values   = ["CreateSecurityGroup"]
+    }
+  }
+
+  statement {
+    sid    = "SecurityGroupRulesAndDeleteScopedToOwnWorkspaces"
+    effect = "Allow"
+    actions = [
+      "ec2:AuthorizeSecurityGroupEgress",
+      "ec2:AuthorizeSecurityGroupIngress",
+      "ec2:RevokeSecurityGroupEgress",
+      "ec2:RevokeSecurityGroupIngress",
+      "ec2:DeleteSecurityGroup",
+    ]
+    resources = ["arn:aws:ec2:${local.aws_region}:${data.aws_caller_identity.current.account_id}:security-group/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/project"
+      values   = [var.tags["project"]]
+    }
+  }
+
   # Auto-tagging at launch only — not a general tagging grant.
   statement {
     sid       = "TagOnLaunchOnly"
