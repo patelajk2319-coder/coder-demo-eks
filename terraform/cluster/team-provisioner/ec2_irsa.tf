@@ -22,12 +22,14 @@ data "aws_iam_policy_document" "provisioner_ec2" {
       "ec2:DescribeInstances",
       "ec2:DescribeInstanceStatus",
       "ec2:DescribeInstanceAttribute",
+      "ec2:DescribeInstanceCreditSpecifications",
       "ec2:DescribeInstanceTypes",
       "ec2:DescribeImages",
       "ec2:DescribeSubnets",
       "ec2:DescribeSecurityGroups",
       "ec2:DescribeVolumes",
       "ec2:DescribeTags",
+      "ec2:DescribeNetworkInterfaces",
     ]
     resources = ["*"]
   }
