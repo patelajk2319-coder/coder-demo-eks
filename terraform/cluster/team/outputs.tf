@@ -19,6 +19,6 @@ output "vpc_id" {
 }
 
 output "private_subnets" {
-  description = "Private subnet IDs in this VPC — for workspace EC2 instances (coder-template-windows)"
+  description = "Private subnet IDs in this VPC — for workspace templates that provision EC2 instances directly"
   value       = module.vpc.private_subnets
 }

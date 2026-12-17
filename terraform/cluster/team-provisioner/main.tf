@@ -159,7 +159,7 @@ resource "helm_release" "provisioner" {
     value = "key"
   }
 
-  # EC2 permissions (coder-template-windows) — see ec2_irsa.tf.
+  # EC2 permissions for templates provisioning real compute — see ec2_irsa.tf.
   set {
     name  = "coder.serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
     value = module.provisioner_ec2_irsa.arn

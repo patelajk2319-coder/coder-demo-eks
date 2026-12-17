@@ -1,6 +1,5 @@
 # SSM Session Manager access for Windows workspace instances — no RDP/agent
-# connection needed to inspect one, useful for any future diagnosis, not
-# just coder-template-windows's current bootstrap debugging.
+# connection needed to inspect one.
 
 resource "aws_iam_role" "windows_workspace_instance" {
   name = "${data.terraform_remote_state.team.outputs.cluster_name}-windows-workspace"

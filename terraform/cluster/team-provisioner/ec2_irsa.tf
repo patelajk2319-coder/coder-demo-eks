@@ -1,11 +1,6 @@
-# EC2 permissions for the provisioner daemon — needed for templates that
-# provision real compute directly (coder-template-windows) rather than
-# Kubernetes resources. Scoped to this cluster's own VPC and tag, not the
-# whole account: RunInstances' networking (subnet/security-group) requires
-# ec2:Vpc = this VPC, and the stop/start/terminate lifecycle requires the
-# instance already carry var.tags.project — set unconditionally by every
-# template's aws_instance, so this role can't touch anything it didn't
-# create.
+# EC2 permissions for templates that provision real compute directly,
+# not Kubernetes resources. Scoped to this cluster's VPC and to instances
+# already tagged var.tags.project, so this role can't touch anything it didn't create.
 
 data "aws_caller_identity" "current" {}
 
@@ -34,9 +29,8 @@ data "aws_iam_policy_document" "provisioner_ec2" {
     resources = ["*"]
   }
 
-  # coder-template-windows resolves its AMI via AWS's own SSM-published
-  # pointer, not a name-filtered aws_ami lookup. Scoped to that one
-  # parameter path, not every SSM parameter in the account.
+  # Templates resolve their AMI via AWS's own SSM-published pointer, not a
+  # name-filtered aws_ami lookup — scoped to that one parameter path.
   statement {
     sid     = "ReadWindowsAmiSsmParameter"
     effect  = "Allow"
@@ -90,21 +84,9 @@ data "aws_iam_policy_document" "provisioner_ec2" {
     }
   }
 
-  # Each workspace template (coder-template-windows) manages its own security
-  # group as a separate Terraform resource — distinct from RunInstances just
-  # using one that already exists, above. AWS checks CreateSecurityGroup
-  # against the vpc resource it's created in AND the new security-group
-  # resource itself (confirmed from the actual API error, which names the
-  # vpc ARN specifically) — but ec2:Vpc doesn't work as a condition on either
-  # for this action (confirmed empirically via simulate-custom-policy: the
-  # same condition that correctly scopes RunInstances' reference to an
-  # *existing* subnet/security-group just never matches here at all, not
-  # even evaluating false). No VPC-level scoping at create time, then — but
-  # real use is still confined to the team VPC regardless, via RunInstances'
-  # own working ec2:Vpc statement: a security group created outside it can
-  # never be attached to an instance this role can launch. Tagging only at
-  # creation time; rule changes and deletion scoped to this project's own
-  # tag, so it can't touch a security group it didn't create.
+  # ec2:Vpc doesn't work as a condition on CreateSecurityGroup (confirmed
+  # empirically — never matches), so unconditional; RunInstances' own
+  # ec2:Vpc check still confines real use to the team VPC.
   statement {
     sid     = "CreateSecurityGroup"
     effect  = "Allow"
